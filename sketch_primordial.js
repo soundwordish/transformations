@@ -1,16 +1,14 @@
 // =========================================================
 // TRANSMUTATIONS — HOPKINS PRIMORDIAL GENESIS & DISSOLUTION
-// Stage 0 (Atomic -> Fuse) -> Stage 1 (4x Incantation) -> Hopkins -> Words -> Syntax (4x Slow Incantation) -> Dissolution -> Fracture -> Loop
+// Dynamic Hopkins Syntax + Tempo Arc + Voice Cast + Endless Loop
 // =========================================================
 
-const NUM_PHONEMES = 52;           // ~13 words worth of raw phonemes
 const INCANTATION_REPEATS = 4;     // Repeats for both the primordial wall and the peak sentence
 const ALIGNMENT_STEPS = 16;        // Steps from 0% to 100% Hopkins alignment
-const REPLACEMENTS_PER_STEP = 4;   // Phonemes shifted per alignment step
 const HEALS_PER_STEP = 3;          // Words healed by 1 letter per crystallization step
 const SHATTER_ON_NEW_CYCLE = true; // Cycle 2+ shatters back to separated atomic phonemes
 
-let hopkinsData, phonemeData, posVocabCache;
+let hopkinsData, phonemeData, posVocabCache, hopkinsSyntax;
 
 // Playback State
 let isPlaying = false;
@@ -28,6 +26,17 @@ let genStartMs = 0;
 let genDurationMs = 6000;
 let isAudioSpeaking = false;
 const PAUSE_BETWEEN_GENS_MS = 240;
+
+// >>> TEMPO ARC BENCHMARKS (Fast Chaos -> Slow Formation -> Fast Disintegration) <<<
+const TEMPO = {
+  ATOMIC: 1.80,          // Fastest (atomic phonemes & fracturing)
+  WALL_INCANT: 1.50,     // Primordial wall 4x incantation
+  ALIGN_END: 1.20,       // End of Hopkins alignment (100%)
+  WORDS: 1.00,           // Lexical crystallization (normal speed)
+  COHESION: 0.86,        // Words swapping into poetic cohesion
+  PEAK_START: 0.76,      // Final constructed sentence (pass 1)
+  PEAK_END: 0.68         // Final constructed sentence (pass 4)
+};
 
 // >>> FONT SIZE & LAYOUT SETTINGS <<<
 const MARGIN_X = 90;
@@ -56,13 +65,14 @@ const SOFT_AND_VOWELS = new Set(ALL_PHONEMES.filter(k => !HARD_PHONEMES.has(k)))
 const FUNCTION_POOLS = {
   'ADP': ["in", "on", "of", "to", "by", "for", "with", "from", "into", "upon", "over", "under", "amid", "unto", "through", "beneath", "beyond"],
   'DET': ["the", "a", "an", "this", "that", "each", "some", "no", "any", "every", "all", "thy", "my", "our"],
-  'PRON': ["i", "you", "we", "they", "it", "he", "she", "me", "us", "them", "who", "what", "one"],
+  'PRON': ["i", "you", "we", "they", "it", "he", "she", "me", "us", "them", "who", "what", "one", "thou", "thee"],
+  'POSS_PRON': ["my", "thy", "his", "her", "our", "their", "its"],
   'AUX': ["is", "are", "was", "were", "be", "been", "will", "would", "shall", "should", "may", "might", "can", "could", "must"],
   'CCONJ': ["and", "or", "but", "yet", "nor", "so", "for"],
   'SCONJ': ["as", "if", "when", "while", "though", "until", "once", "since", "where"]
 };
 
-// Syntactic skeleton for ~13 emerging words
+// Fallback syntactic skeleton if hopkins_syntax.json fails to load
 const BASE_POS_TEMPLATE = [
   'DET', 'ADJ', 'NOUN', 'VERB', 'ADP', 'DET', 'NOUN',
   'CCONJ', 'VERB', 'ADP', 'DET', 'ADJ', 'NOUN'
@@ -72,6 +82,7 @@ function preload() {
   hopkinsData = loadJSON('sprung_probabilities.json');
   phonemeData = loadJSON('phoneme_probabilities.json');
   posVocabCache = loadJSON('pos_vocab_cache.json');
+  hopkinsSyntax = loadJSON('hopkins_syntax.json');
 }
 
 function setup() {
@@ -82,6 +93,29 @@ function setup() {
 
   initVoiceCast();
   buildFullArcTrajectory(true);
+}
+
+// =========================================================
+// WEIGHTED HOPKINS SYNTAX SELECTOR
+// =========================================================
+
+function pickWeightedPosTemplate() {
+  if (!hopkinsSyntax || !hopkinsSyntax.structures || hopkinsSyntax.structures.length === 0) {
+    return [...BASE_POS_TEMPLATE];
+  }
+  let structs = hopkinsSyntax.structures;
+  let totalProb = structs.reduce((sum, s) => sum + (s.probability || 0), 0);
+
+  if (totalProb <= 0) {
+    return [...structs[Math.floor(Math.random() * structs.length)].pos];
+  }
+
+  let r = Math.random() * totalProb;
+  for (let s of structs) {
+    r -= (s.probability || 0);
+    if (r <= 0) return [...s.pos];
+  }
+  return [...structs[0].pos];
 }
 
 // =========================================================
@@ -165,9 +199,16 @@ function mousePressed() {
 function buildFullArcTrajectory(includeAtomicOpening = true) {
   let forwardSteps = [];
 
-  // Generate 52 Uniform Random Phonemes (0% Hopkins)
+  // Roll a weighted Hopkins POS structure for this cycle
+  let activePosTemplate = pickWeightedPosTemplate();
+  let numPhonemes = activePosTemplate.length * 4;
+  let replacementsPerStep = Math.max(2, Math.round(numPhonemes / 13));
+
+  console.log(`Cycle ${cycleNumber} syntax (${activePosTemplate.length} words): ${activePosTemplate.join(" ")}`);
+
+  // Generate Uniform Random Phonemes (0% Hopkins)
   let phonemeSeq = [];
-  for (let i = 0; i < NUM_PHONEMES; i++) {
+  for (let i = 0; i < numPhonemes; i++) {
     phonemeSeq.push(ALL_PHONEMES[Math.floor(Math.random() * ALL_PHONEMES.length)]);
   }
 
@@ -175,7 +216,7 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
   // STAGE 0: ATOMIC PARTICLES (Separated by spaces -> Collapse to Wall)
   // -------------------------------------------------------
   if (includeAtomicOpening) {
-    let collapseBreaks = new Set(Array.from({ length: NUM_PHONEMES - 1 }, (_, i) => i + 1));
+    let collapseBreaks = new Set(Array.from({ length: numPhonemes - 1 }, (_, i) => i + 1));
 
     forwardSteps.push({
       stage: "Stage 0: Atomic Phonemes",
@@ -222,16 +263,16 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
     });
   }
 
-  // Pre-plan 12 word-break indices (creating 13 word-sized chunks of 3-5 phonemes)
+  // Pre-plan word-break indices matching activePosTemplate.length
   let breakIndices = [];
   let cursor = 0;
-  for (let c = 0; c < BASE_POS_TEMPLATE.length - 1; c++) {
-    let remainingChunks = BASE_POS_TEMPLATE.length - c;
-    let remainingPhonemes = NUM_PHONEMES - cursor;
+  for (let c = 0; c < activePosTemplate.length - 1; c++) {
+    let remainingChunks = activePosTemplate.length - c;
+    let remainingPhonemes = numPhonemes - cursor;
     let avg = Math.floor(remainingPhonemes / remainingChunks);
     let stepLen = constrain(avg + Math.floor(Math.random() * 3) - 1, 2, 6);
     cursor += stepLen;
-    if (cursor < NUM_PHONEMES - 1) breakIndices.push(cursor);
+    if (cursor < numPhonemes - 1) breakIndices.push(cursor);
   }
   let shuffledBreaks = sampleArray(breakIndices, breakIndices.length);
 
@@ -242,7 +283,7 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
   for (let s = 1; s <= ALIGNMENT_STEPS; s++) {
     let alpha = s / ALIGNMENT_STEPS;
 
-    let indices = sampleArray(Array.from({ length: NUM_PHONEMES }, (_, i) => i), REPLACEMENTS_PER_STEP);
+    let indices = sampleArray(Array.from({ length: numPhonemes }, (_, i) => i), replacementsPerStep);
     for (let idx of indices) {
       let prevPh = idx > 0 ? phonemeSeq[idx - 1] : null;
       let probs = (hopkinsData && hopkinsData.transition_matrix && hopkinsData.transition_matrix[currentStress])
@@ -262,7 +303,7 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
     }
 
     forwardSteps.push({
-      stage: "Stage 2: Alignment",
+      stage: "Stage 2: Hopkins Alignment",
       phase: "alignment",
       alpha: alpha,
       text: renderPhonemeStream(phonemeSeq, activeBreaks),
@@ -277,9 +318,9 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
   // -------------------------------------------------------
   // STAGE 3: LEXICAL CRYSTALLIZATION (Proto-Words -> Valid Words)
   // -------------------------------------------------------
-  let posSlots = protoWords.map((_, i) => BASE_POS_TEMPLATE[i % BASE_POS_TEMPLATE.length]);
+  let posSlots = protoWords.map((_, i) => activePosTemplate[i % activePosTemplate.length]);
   let bannedWords = new Set();
-  let targetWords = protoWords.map((pw, i) => jsFindClosestWord(pw, posSlots[i], bannedWords));
+  let targetWords = protoWords.map((pw, i) => jsFindClosestWord(pw, posSlots[i], bannedWords, posSlots[i + 1]));
 
   let currentWords = [...protoWords];
   let safetyCounter = 0;
@@ -404,7 +445,7 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
       if (tok !== " ") letterIndices.push(idx);
     });
 
-    let chosen = sampleArray(letterIndices, Math.min(REPLACEMENTS_PER_STEP, letterIndices.length));
+    let chosen = sampleArray(letterIndices, Math.min(replacementsPerStep, letterIndices.length));
     for (let idx of chosen) {
       let probs = (hopkinsData && hopkinsData.transition_matrix && hopkinsData.transition_matrix[currentStress])
         ? hopkinsData.transition_matrix[currentStress]
@@ -538,15 +579,49 @@ function pickBlendedPhoneme(alpha, targetStress, prevPh) {
 }
 
 // =========================================================
-// NATIVE BROWSER SPEECH SYNTHESIS (WITH VOICE CAST & DRIFT)
+// NATIVE BROWSER SPEECH SYNTHESIS (TEMPO ARC + VOICE CAST)
 // =========================================================
 
 function triggerStepAudio(stepObj) {
   genStartMs = millis();
   isAudioSpeaking = true;
 
-  let charMultiplier = (stepObj.phase === "atomic" || stepObj.phase === "peak_incantation") ? 115 : 75;
-  let estimatedMs = Math.max(4800, stepObj.text.length * charMultiplier);
+  let targetRate = 1.0;
+  let targetPitch = 0.85;
+
+  if (stepObj.phase === "atomic") {
+    targetRate = TEMPO.ATOMIC;
+    targetPitch = 0.78;
+  } else if (stepObj.phase === "incantation") {
+    let drift = ((stepObj.incantationIndex || 1) - 1) / Math.max(1, INCANTATION_REPEATS - 1);
+    targetRate = lerp(TEMPO.WALL_INCANT + 0.04, TEMPO.WALL_INCANT - 0.04, drift);
+    targetPitch = lerp(0.68, 0.74, drift);
+  } else if (stepObj.phase === "alignment") {
+    targetRate = lerp(TEMPO.WALL_INCANT, TEMPO.ALIGN_END, stepObj.alpha);
+    targetPitch = lerp(0.74, 0.84, stepObj.alpha);
+  } else if (stepObj.phase === "reconstruction") {
+    targetRate = TEMPO.WORDS;
+    targetPitch = 0.88;
+  } else if (stepObj.phase === "cohesion") {
+    let isUnordering = stepObj.stage && stepObj.stage.includes("Un-ordering");
+    targetRate = isUnordering ? TEMPO.COHESION + 0.04 : TEMPO.COHESION;
+    targetPitch = 0.90;
+  } else if (stepObj.phase === "peak_incantation") {
+    let drift = ((stepObj.incantationIndex || 1) - 1) / Math.max(1, INCANTATION_REPEATS - 1);
+    targetRate = lerp(TEMPO.PEAK_START, TEMPO.PEAK_END, drift);
+    targetPitch = lerp(0.90, 0.82, drift);
+  } else if (stepObj.phase === "dissolution") {
+    if (stepObj.stage && stepObj.stage.includes("Melting")) {
+      targetRate = TEMPO.WORDS + 0.05;
+      targetPitch = 0.86;
+    } else {
+      targetRate = lerp(TEMPO.WALL_INCANT, TEMPO.ALIGN_END, stepObj.alpha);
+      targetPitch = lerp(0.74, 0.84, stepObj.alpha);
+    }
+  }
+
+  let baseMultiplier = stepObj.phase === "atomic" ? 115 : 80;
+  let estimatedMs = Math.max(2500, (stepObj.text.length * baseMultiplier) / targetRate);
   genDurationMs = estimatedMs;
 
   let cleanSpoken = stepObj.text.replace(/[.!;?]+/g, ",");
@@ -560,22 +635,8 @@ function triggerStepAudio(stepObj) {
       utter.voice = currentVoice;
     }
 
-    if (stepObj.phase === "atomic") {
-      utter.rate = 0.92;
-      utter.pitch = 0.78;
-    } else if (stepObj.phase === "incantation") {
-      let drift = ((stepObj.incantationIndex || 1) - 1) / Math.max(1, INCANTATION_REPEATS - 1);
-      utter.rate = lerp(0.82, 0.88, drift);
-      utter.pitch = lerp(0.66, 0.72, drift);
-    } else if (stepObj.phase === "peak_incantation") {
-      // >>> SLOWED SEMANTIC SENTENCE INCANTATION <<<
-      let drift = ((stepObj.incantationIndex || 1) - 1) / Math.max(1, INCANTATION_REPEATS - 1);
-      utter.rate = lerp(0.76, 0.68, drift);
-      utter.pitch = lerp(0.90, 0.82, drift);
-    } else {
-      utter.rate = lerp(0.84, 0.96, stepObj.alpha);
-      utter.pitch = lerp(0.68, 0.92, stepObj.alpha);
-    }
+    utter.rate = targetRate;
+    utter.pitch = targetPitch;
 
     utter.onend = () => {
       isAudioSpeaking = false;
@@ -657,7 +718,6 @@ function draw() {
       triggerStepAudio(trajectory[activeIdx]);
       progress = 0;
     } else {
-      // Advance to next cycle and rotate to the next voice in the cast
       cycleNumber++;
       selectVoiceForCycle(cycleNumber);
       buildFullArcTrajectory(SHATTER_ON_NEW_CYCLE);
@@ -982,12 +1042,18 @@ function drawFooter() {
 // LEXICAL & UTILITY HELPERS
 // =========================================================
 
-function jsFindClosestWord(decayedWord, targetPos, bannedSet) {
+function jsFindClosestWord(decayedWord, targetPos, bannedSet, nextPos) {
   let clean = decayedWord.replace(/[^\w]/g, "").toLowerCase();
   if (!clean) return "the";
 
-  if (FUNCTION_POOLS[targetPos]) {
-    let pool = FUNCTION_POOLS[targetPos];
+  // Use possessive pronouns (my, thy, his, her, our...) when a PRON precedes a NOUN or ADJ
+  let lookupPos = targetPos;
+  if (targetPos === 'PRON' && (nextPos === 'NOUN' || nextPos === 'ADJ')) {
+    lookupPos = 'POSS_PRON';
+  }
+
+  if (FUNCTION_POOLS[lookupPos]) {
+    let pool = FUNCTION_POOLS[lookupPos];
     let sorted = [...pool].sort((a, b) => jsLevenshtein(clean, a) - jsLevenshtein(clean, b));
     return sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
   }

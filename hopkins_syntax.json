@@ -1,0 +1,801 @@
+{
+  "source": "Gerard Manley Hopkins",
+  "total_clauses_analyzed": 54,
+  "unique_structures": 50,
+  "structures": [
+    {
+      "pos": [
+        "DET",
+        "NOUN",
+        "AUX",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN"
+      ],
+      "count": 3,
+      "probability": 0.05556
+    },
+    {
+      "pos": [
+        "VERB",
+        "VERB",
+        "DET",
+        "NOUN",
+        "ADP",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 2,
+      "probability": 0.03704
+    },
+    {
+      "pos": [
+        "ADP",
+        "PRON",
+        "NOUN",
+        "PRON",
+        "VERB",
+        "ADP",
+        "PRON",
+        "NOUN"
+      ],
+      "count": 2,
+      "probability": 0.03704
+    },
+    {
+      "pos": [
+        "PRON",
+        "VERB",
+        "DET",
+        "NOUN",
+        "VERB",
+        "ADP",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "CCONJ",
+        "PRON",
+        "AUX",
+        "VERB",
+        "ADP",
+        "DET",
+        "NOUN",
+        "CCONJ",
+        "NOUN",
+        "SCONJ",
+        "NOUN",
+        "AUX",
+        "DET",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "ADP",
+        "ADJ",
+        "NOUN",
+        "NOUN",
+        "PRON",
+        "VERB",
+        "DET",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "AUX",
+        "ADJ",
+        "NOUN",
+        "NOUN",
+        "ADP",
+        "ADJ",
+        "NOUN",
+        "CCONJ",
+        "VERB",
+        "DET",
+        "ADJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "DET",
+        "NOUN",
+        "CCONJ",
+        "VERB",
+        "PRON",
+        "PRON",
+        "VERB",
+        "NOUN",
+        "VERB",
+        "CCONJ",
+        "VERB",
+        "ADJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "ADJ",
+        "DET",
+        "NOUN",
+        "NOUN",
+        "CCONJ",
+        "NOUN",
+        "CCONJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "CCONJ",
+        "DET",
+        "NOUN",
+        "VERB",
+        "ADP",
+        "VERB",
+        "ADP",
+        "VERB",
+        "ADP",
+        "NOUN",
+        "ADP",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "VERB",
+        "PRON",
+        "NOUN",
+        "ADP",
+        "DET",
+        "VERB",
+        "ADP",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "SCONJ",
+        "PRON",
+        "VERB",
+        "PRON",
+        "DET",
+        "NOUN",
+        "PRON",
+        "VERB",
+        "PRON",
+        "CCONJ",
+        "VERB",
+        "SCONJ",
+        "PRON",
+        "VERB"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "PRON",
+        "VERB",
+        "ADP",
+        "NOUN",
+        "ADP",
+        "PRON",
+        "VERB",
+        "ADP",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "ADJ",
+        "VERB",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "DET",
+        "NOUN",
+        "CCONJ",
+        "DET",
+        "ADJ",
+        "NOUN",
+        "CCONJ",
+        "ADJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "SCONJ",
+        "DET",
+        "ADJ",
+        "VERB",
+        "NOUN",
+        "VERB",
+        "NOUN",
+        "AUX",
+        "VERB",
+        "ADP",
+        "NOUN",
+        "ADJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "CCONJ",
+        "NOUN",
+        "ADP",
+        "NOUN",
+        "NOUN",
+        "NOUN",
+        "VERB"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "NOUN",
+        "CCONJ",
+        "NOUN",
+        "VERB",
+        "NOUN",
+        "ADP",
+        "NOUN",
+        "CCONJ",
+        "NOUN",
+        "VERB",
+        "PRON",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "CCONJ",
+        "NOUN",
+        "NOUN",
+        "PRON",
+        "AUX",
+        "VERB",
+        "ADP",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "VERB",
+        "PRON",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "CCONJ",
+        "PRON",
+        "VERB",
+        "DET",
+        "NOUN",
+        "ADP",
+        "ADP",
+        "PRON",
+        "NOUN",
+        "CCONJ",
+        "DET",
+        "NOUN",
+        "ADP",
+        "PRON",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "DET",
+        "NOUN",
+        "VERB",
+        "ADP",
+        "PRON",
+        "NOUN",
+        "ADP",
+        "ADJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "ADP",
+        "DET",
+        "NOUN",
+        "PRON",
+        "PRON",
+        "VERB",
+        "ADP",
+        "DET",
+        "NOUN",
+        "CCONJ",
+        "ADJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "VERB",
+        "ADP",
+        "DET",
+        "ADJ",
+        "ADJ",
+        "VERB",
+        "PRON"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "DET",
+        "NOUN",
+        "VERB",
+        "DET",
+        "NOUN",
+        "PRON",
+        "NOUN",
+        "CCONJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "CCONJ",
+        "DET",
+        "NOUN",
+        "NOUN",
+        "VERB",
+        "VERB",
+        "CCONJ",
+        "VERB"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "DET",
+        "ADJ",
+        "ADJ",
+        "VERB",
+        "NOUN",
+        "NOUN",
+        "PRON"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "VERB",
+        "ADJ",
+        "VERB",
+        "NOUN",
+        "AUX",
+        "VERB",
+        "DET",
+        "ADJ",
+        "NOUN",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "DET",
+        "NOUN",
+        "CCONJ",
+        "NOUN",
+        "CCONJ",
+        "NOUN",
+        "ADP",
+        "VERB",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "VERB",
+        "ADP",
+        "PRON",
+        "NOUN",
+        "NOUN",
+        "VERB",
+        "ADP",
+        "DET",
+        "NOUN",
+        "PRON",
+        "VERB"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "DET",
+        "NOUN",
+        "ADP",
+        "PRON",
+        "PRON",
+        "VERB",
+        "NOUN",
+        "ADP",
+        "PRON",
+        "VERB",
+        "PRON",
+        "ADJ",
+        "VERB",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "AUX",
+        "PRON",
+        "NOUN",
+        "ADP",
+        "PRON",
+        "ADP",
+        "DET",
+        "NOUN",
+        "SCONJ",
+        "PRON",
+        "NOUN",
+        "AUX",
+        "AUX"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "ADJ",
+        "VERB",
+        "NOUN",
+        "NOUN",
+        "PRON",
+        "DET",
+        "NOUN",
+        "ADP",
+        "PRON"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "AUX",
+        "VERB",
+        "NOUN",
+        "PRON",
+        "ADP",
+        "VERB",
+        "CCONJ",
+        "ADJ"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "VERB",
+        "DET",
+        "ADJ",
+        "NOUN",
+        "NOUN",
+        "CCONJ",
+        "VERB",
+        "DET",
+        "PRON",
+        "CCONJ",
+        "PRON",
+        "SCONJ"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "CCONJ",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN",
+        "ADP",
+        "PRON"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "AUX",
+        "NOUN",
+        "VERB",
+        "DET",
+        "NOUN",
+        "ADP",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "NOUN",
+        "NOUN",
+        "ADP",
+        "DET",
+        "ADJ",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "ADP",
+        "AUX",
+        "CCONJ",
+        "NOUN",
+        "ADP",
+        "PRON"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "ADP",
+        "DET",
+        "NOUN",
+        "PRON",
+        "VERB",
+        "DET",
+        "PRON",
+        "ADP",
+        "NOUN",
+        "DET",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "ADP",
+        "DET",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN",
+        "NOUN",
+        "ADJ",
+        "ADP",
+        "NOUN",
+        "CCONJ",
+        "DET",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "ADP",
+        "DET",
+        "NOUN",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "ADP",
+        "ADJ",
+        "NOUN",
+        "PRON",
+        "VERB",
+        "DET",
+        "NOUN",
+        "ADP",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "SCONJ",
+        "PRON",
+        "AUX",
+        "VERB",
+        "ADJ",
+        "NOUN",
+        "AUX",
+        "VERB",
+        "NOUN",
+        "VERB"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "CCONJ",
+        "PRON",
+        "DET",
+        "PRON",
+        "ADJ",
+        "PRON",
+        "PRON",
+        "NOUN",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "AUX",
+        "VERB",
+        "ADJ",
+        "PRON",
+        "NOUN",
+        "NOUN",
+        "CCONJ",
+        "ADP",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "DET",
+        "NOUN",
+        "AUX",
+        "VERB",
+        "ADP",
+        "DET",
+        "NOUN",
+        "ADP",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "PRON",
+        "AUX",
+        "VERB",
+        "ADP",
+        "ADP",
+        "VERB",
+        "ADP",
+        "VERB",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "PRON",
+        "VERB",
+        "ADP",
+        "DET",
+        "NOUN",
+        "ADP",
+        "DET",
+        "NOUN",
+        "ADP",
+        "NOUN",
+        "VERB"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    },
+    {
+      "pos": [
+        "NOUN",
+        "VERB",
+        "NOUN",
+        "VERB",
+        "NOUN",
+        "AUX",
+        "NOUN"
+      ],
+      "count": 1,
+      "probability": 0.01852
+    }
+  ]
+}
