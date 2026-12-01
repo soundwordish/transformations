@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Transmutations — A Generative Poem by David Braden</title>
+  <title>Transformations — A Generative Poem by David Braden</title>
   <link rel="icon" href="data:,">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
   <style>
@@ -25,7 +25,6 @@
       background-color: #111110;
       padding: 40px 24px;
       text-align: center;
-      cursor: pointer;
       z-index: 10;
     }
 
@@ -49,21 +48,21 @@
       font-size: 1.15rem;
       font-style: italic;
       color: #b8b2a3;
-      margin: 0 0 32px 0;
+      margin: 0 0 28px 0;
     }
 
     .description {
       font-size: 1.05rem;
       line-height: 1.7;
       color: #d6d1c4;
-      margin: 0 0 20px 0;
+      margin: 0 0 18px 0;
     }
 
     .note {
       font-size: 0.9rem;
       font-style: italic;
       color: #9e998c;
-      margin: 0 0 32px 0;
+      margin: 0 0 24px 0;
     }
 
     .bandcamp-link {
@@ -73,7 +72,7 @@
       border-bottom: 1px solid rgba(216, 195, 158, 0.4);
       padding-bottom: 2px;
       font-size: 0.95rem;
-      margin-bottom: 44px;
+      margin-bottom: 32px;
       transition: color 0.2s, border-color 0.2s;
     }
 
@@ -82,23 +81,110 @@
       border-bottom-color: #f5e6c8;
     }
 
-    .begin-prompt {
+    .poet-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(150px, 1fr));
+      gap: 16px;
+      margin: 0 auto 28px auto;
+      max-width: 580px;
+      text-align: left;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #9e998c;
+    }
+
+    .control-group select {
+      background-color: #1c1c1a;
+      color: #e8e4d9;
+      border: 1px solid #3a3934;
+      padding: 8px 10px;
+      font-family: 'Georgia', serif;
+      font-size: 0.95rem;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .control-group select:focus {
+      outline: none;
+      border-color: #d8c39e;
+    }
+
+    #begin-btn {
+      background-color: #e8e4d9;
+      color: #111110;
+      border: none;
+      padding: 12px 36px;
+      font-family: 'Georgia', serif;
       font-size: 0.95rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #e8e4d9;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    #begin-btn:hover {
       opacity: 0.85;
+    }
+
+    #status-msg {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #d89b7a;
+      min-height: 1.2em;
+    }
+
+    #poem-controls {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      display: none;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    #poem-controls.visible {
+      display: flex;
+    }
+
+    .hud-btn {
+      background-color: rgba(28, 28, 26, 0.85);
+      color: #d6d1c4;
+      border: 1px solid #3a3934;
+      padding: 6px 14px;
+      font-family: 'Georgia', serif;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .hud-btn:hover {
+      border-color: #d8c39e;
+      color: #f5e6c8;
     }
   </style>
 </head>
 <body>
-  <div id="start-overlay" onclick="handleOverlayClick()">
+  <div id="start-overlay">
     <div class="title-block">
-      <h1>Transmutations</h1>
+      <h1>Transformations</h1>
       <p class="subtitle">a text-sound poem by David Braden</p>
 
       <p class="description">
-        A generative text-sound poem that begins with a random set of phonemes, which gradually rearrange themselves to align with the phonetic style of a poet (in this case the sprung rhythm of Gerard Manley Hopkins) before crystallizing into words. After the words are reshuffled for poetic cohesion, the poetic line begins to decay again into a new set of phonemes in an endless cycle.
+        A generative text-sound poem that begins with a random set of phonemes, which gradually rearrange themselves to align with the phonetic, rhythmic, and syntactic style of your chosen poets before crystallizing into words. After the words are reshuffled for poetic cohesion, the poetic line begins to decay again into a new set of phonemes in an endless cycle.
       </p>
 
       <p class="note">
@@ -108,13 +194,33 @@
       <a class="bandcamp-link"
          href="https://soundword.bandcamp.com"
          target="_blank"
-         rel="noopener noreferrer"
-         onclick="event.stopPropagation()">
+         rel="noopener noreferrer">
         soundword.bandcamp.com
       </a>
 
-      <div class="begin-prompt">Click anywhere to begin</div>
+      <div class="poet-controls">
+        <div class="control-group">
+          <label for="phoneme-select">Phonemes</label>
+          <select id="phoneme-select"></select>
+        </div>
+        <div class="control-group">
+          <label for="rhythm-select">Rhythm</label>
+          <select id="rhythm-select"></select>
+        </div>
+        <div class="control-group">
+          <label for="syntax-select">Syntax</label>
+          <select id="syntax-select"></select>
+        </div>
+      </div>
+
+      <button id="begin-btn" onclick="handleBeginClick()">Begin</button>
+      <div id="status-msg"></div>
     </div>
+  </div>
+
+  <div id="poem-controls">
+    <button id="back-btn" class="hud-btn" onclick="handleBackClick()">&larr; Back</button>
+    <button id="pause-btn" class="hud-btn" onclick="handlePauseClick()">Pause</button>
   </div>
 
   <script src="sketch_primordial.js"></script>

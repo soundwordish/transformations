@@ -1,25 +1,37 @@
 // =========================================================
-// TRANSMUTATIONS — HOPKINS PRIMORDIAL GENESIS & DISSOLUTION
-// Dynamic Hopkins Syntax + Tempo Arc + Voice Cast + Endless Loop
+// TRANSFORMATIONS — PRIMORDIAL GENESIS & DISSOLUTION
+// Multi-Poet Phonemes/Rhythm/Syntax + Tempo Arc + Stage/Incantation Voice Rotation + Phoneme Carry-Over
 // =========================================================
 
+const POETS = [
+  { id: 'hopkins', label: 'G.M. Hopkins' },
+  { id: 'poe', label: 'Edgar Allan Poe' }
+];
+const DATA_DIR = './data';
+
 const INCANTATION_REPEATS = 4;     // Repeats for both the primordial wall and the peak sentence
-const ALIGNMENT_STEPS = 16;        // Steps from 0% to 100% Hopkins alignment
+const ALIGNMENT_STEPS = 16;        // Steps from 0% to 100% poet alignment
 const HEALS_PER_STEP = 3;          // Words healed by 1 letter per crystallization step
 const SHATTER_ON_NEW_CYCLE = true; // Cycle 2+ shatters back to separated atomic phonemes
 
-let hopkinsData, phonemeData, posVocabCache, hopkinsSyntax;
+let rhythmData, phonemeData, posVocabCache, syntaxData;
+let activeProfile = { phonemes: 'hopkins', rhythm: 'hopkins', syntax: 'hopkins' };
 
 // Playback State
 let isPlaying = false;
+let isPaused = false;
+let pauseOffsetMs = 0;
 let trajectory = [];
 let activeIdx = 0;
 let cycleNumber = 1;
 let stackedPeaks = [];             // Accumulates constructed sentences at top until space runs out
+let carryOverPhonemes = null;      // Holds the dissolved phonemes from the end of the previous cycle
 
-// Voice Cast State
+// Voice Cast State (rotates on each new stage and each incantation pass)
 let availableVoices = [];
+let voiceStepCounter = 0;
 let currentVoice = null;
+let lastStageKey = null;
 
 // Timing Clock (Native Browser Speech Synthesis)
 let genStartMs = 0;
@@ -31,7 +43,7 @@ const PAUSE_BETWEEN_GENS_MS = 240;
 const TEMPO = {
   ATOMIC: 1.80,          // Fastest (atomic phonemes & fracturing)
   WALL_INCANT: 1.50,     // Primordial wall 4x incantation
-  ALIGN_END: 1.20,       // End of Hopkins alignment (100%)
+  ALIGN_END: 1.20,       // End of alignment (100%)
   WORDS: 1.00,           // Lexical crystallization (normal speed)
   COHESION: 0.86,        // Words swapping into poetic cohesion
   PEAK_START: 0.76,      // Final constructed sentence (pass 1)
@@ -58,6 +70,18 @@ const ARPABET_TO_TEXT = {
   'OY': 'oy', 'UH': 'oo', 'UW': 'oo'
 };
 
+// Reverse lookup for carrying dissolved graphemes into the next cycle's ARPAbet stream
+const TEXT_TO_ARPABET = {
+  'ch': 'CH', 'sh': 'SH', 'th': 'TH', 'zh': 'ZH', 'ng': 'NG',
+  'au': 'AO', 'ow': 'AW', 'ai': 'AY', 'er': 'ER', 'ei': 'EY',
+  'ee': 'IY', 'oy': 'OY', 'oo': 'UW',
+  'p': 'P', 'b': 'B', 't': 'T', 'd': 'D', 'k': 'K', 'g': 'G',
+  'j': 'JH', 'f': 'F', 'v': 'V', 's': 'S', 'z': 'Z', 'h': 'HH',
+  'm': 'M', 'n': 'N', 'l': 'L', 'r': 'R', 'w': 'W', 'y': 'Y',
+  'a': 'AE', 'e': 'EH', 'i': 'IH', 'o': 'OW', 'u': 'AH',
+  'c': 'K', 'q': 'K', 'x': 'S'
+};
+
 const ALL_PHONEMES = Object.keys(ARPABET_TO_TEXT);
 const HARD_PHONEMES = new Set(['P', 'B', 'T', 'D', 'K', 'G', 'CH', 'JH', 'F', 'V', 'TH', 'SH']);
 const SOFT_AND_VOWELS = new Set(ALL_PHONEMES.filter(k => !HARD_PHONEMES.has(k)));
@@ -72,17 +96,14 @@ const FUNCTION_POOLS = {
   'SCONJ': ["as", "if", "when", "while", "though", "until", "once", "since", "where"]
 };
 
-// Fallback syntactic skeleton if hopkins_syntax.json fails to load
+// Fallback syntactic skeleton if syntax JSON fails to load
 const BASE_POS_TEMPLATE = [
   'DET', 'ADJ', 'NOUN', 'VERB', 'ADP', 'DET', 'NOUN',
   'CCONJ', 'VERB', 'ADP', 'DET', 'ADJ', 'NOUN'
 ];
 
 function preload() {
-  hopkinsData = loadJSON('sprung_probabilities.json');
-  phonemeData = loadJSON('phoneme_probabilities.json');
   posVocabCache = loadJSON('pos_vocab_cache.json');
-  hopkinsSyntax = loadJSON('hopkins_syntax.json');
 }
 
 function setup() {
@@ -91,35 +112,66 @@ function setup() {
   textSize(FONT_SIZE);
   textAlign(LEFT, BASELINE);
 
+  populatePoetDropdowns();
   initVoiceCast();
-  buildFullArcTrajectory(true);
+}
+
+function populatePoetDropdowns() {
+  const ids = ['phoneme-select', 'rhythm-select', 'syntax-select'];
+  ids.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    POETS.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.label;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+function getPoetLabel(id) {
+  const found = POETS.find(p => p.id === id);
+  return found ? found.label : id;
 }
 
 // =========================================================
-// WEIGHTED HOPKINS SYNTAX SELECTOR
+// WEIGHTED SYNTAX SELECTOR (SUPPORTS BOTH NEW & LEGACY SCHEMAS)
 // =========================================================
 
 function pickWeightedPosTemplate() {
-  if (!hopkinsSyntax || !hopkinsSyntax.structures || hopkinsSyntax.structures.length === 0) {
+  let rawList = [];
+
+  if (syntaxData && Array.isArray(syntaxData.clause_patterns) && syntaxData.clause_patterns.length > 0) {
+    // New build_corpus_jsons.py schema: [{ pattern: [...], count, probability }]
+    rawList = syntaxData.clause_patterns
+      .filter(item => Array.isArray(item.pattern) && item.pattern.length >= 5 && item.pattern.length <= 16)
+      .map(item => ({ pos: item.pattern, probability: item.probability || 1 }));
+  } else if (syntaxData && Array.isArray(syntaxData.structures) && syntaxData.structures.length > 0) {
+    // Legacy schema: [{ pos: [...], probability }]
+    rawList = syntaxData.structures;
+  }
+
+  if (rawList.length === 0) {
     return [...BASE_POS_TEMPLATE];
   }
-  let structs = hopkinsSyntax.structures;
-  let totalProb = structs.reduce((sum, s) => sum + (s.probability || 0), 0);
 
+  let totalProb = rawList.reduce((sum, s) => sum + (s.probability || 0), 0);
   if (totalProb <= 0) {
-    return [...structs[Math.floor(Math.random() * structs.length)].pos];
+    return [...rawList[Math.floor(Math.random() * rawList.length)].pos];
   }
 
   let r = Math.random() * totalProb;
-  for (let s of structs) {
+  for (let s of rawList) {
     r -= (s.probability || 0);
     if (r <= 0) return [...s.pos];
   }
-  return [...structs[0].pos];
+  return [...rawList[0].pos];
 }
 
 // =========================================================
-// VOICE CAST MANAGEMENT (ONE DISTINCT VOICE PER CYCLE)
+// VOICE CAST MANAGEMENT (ROTATES ON NEW STAGE & INCANTATIONS)
 // =========================================================
 
 function initVoiceCast() {
@@ -134,8 +186,7 @@ function initVoiceCast() {
 
     if (availableVoices.length === 0) {
       availableVoices = sampleArray(pool, pool.length);
-      selectVoiceForCycle(cycleNumber);
-      console.log(`Loaded ${availableVoices.length} English voices for cycling.`);
+      console.log(`Loaded ${availableVoices.length} English voices for rotation.`);
     }
   };
 
@@ -143,53 +194,115 @@ function initVoiceCast() {
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-function selectVoiceForCycle(cycleNum) {
+function advanceVoice() {
   if (availableVoices.length === 0) {
     currentVoice = null;
     return;
   }
-  let idx = (cycleNum - 1) % availableVoices.length;
-  currentVoice = availableVoices[idx];
-  console.log(`Cycle ${cycleNum} voice: ${currentVoice.name} (${currentVoice.lang})`);
+  currentVoice = availableVoices[voiceStepCounter % availableVoices.length];
+  voiceStepCounter++;
 }
 
 // =========================================================
-// START OVERLAY & STOP/RESTART INTERACTION
+// TITLE SCREEN & POEM CONTROLS (BEGIN / PAUSE / BACK)
 // =========================================================
 
-function handleOverlayClick() {
-  if (!isPlaying) {
-    let overlay = document.getElementById('start-overlay');
-    if (overlay) overlay.classList.add('hidden');
+async function handleBeginClick() {
+  if (isPlaying) return;
 
-    if (availableVoices.length > 0 && !currentVoice) {
-      selectVoiceForCycle(cycleNumber);
+  const statusEl = document.getElementById('status-msg');
+  const phPoet = document.getElementById('phoneme-select').value;
+  const rhPoet = document.getElementById('rhythm-select').value;
+  const syPoet = document.getElementById('syntax-select').value;
+
+  if (statusEl) statusEl.textContent = 'Loading poet data...';
+
+  try {
+    const [phRes, rhRes, syRes] = await Promise.all([
+      fetch(`${DATA_DIR}/${phPoet}_phoneme_probabilities.json`),
+      fetch(`${DATA_DIR}/${rhPoet}_sprung_probabilities.json`),
+      fetch(`${DATA_DIR}/${syPoet}_syntax.json`)
+    ]);
+
+    if (!phRes.ok || !rhRes.ok || !syRes.ok) {
+      throw new Error('Could not find one or more JSON files in ./data/');
     }
-    isPlaying = true;
+
+    phonemeData = await phRes.json();
+    rhythmData = await rhRes.json();
+    syntaxData = await syRes.json();
+    activeProfile = { phonemes: phPoet, rhythm: rhPoet, syntax: syPoet };
+
+    if (statusEl) statusEl.textContent = '';
+
+    // Reset state and build trajectory
+    cycleNumber = 1;
+    carryOverPhonemes = null;
+    stackedPeaks = [];
     activeIdx = 0;
+    isPaused = false;
+    pauseOffsetMs = 0;
+    voiceStepCounter = 0;
+    lastStageKey = null;
+
+    buildFullArcTrajectory(true);
+
+    const overlay = document.getElementById('start-overlay');
+    if (overlay) overlay.classList.add('hidden');
+    const controls = document.getElementById('poem-controls');
+    if (controls) controls.classList.add('visible');
+    const pauseBtn = document.getElementById('pause-btn');
+    if (pauseBtn) pauseBtn.textContent = 'Pause';
+
+    isPlaying = true;
     triggerStepAudio(trajectory[activeIdx]);
+  } catch (err) {
+    console.error(err);
+    if (statusEl) statusEl.textContent = err.message;
   }
 }
 
-function mousePressed() {
-  if (isPlaying) {
+function handlePauseClick() {
+  if (!isPlaying) return;
+  const pauseBtn = document.getElementById('pause-btn');
+
+  if (!isPaused) {
+    isPaused = true;
+    pauseOffsetMs = millis() - genStartMs;
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
-    isPlaying = false;
     isAudioSpeaking = false;
-    cycleNumber = 1;
-    stackedPeaks = [];
-    activeIdx = 0;
-    if (availableVoices.length > 1) {
-      availableVoices = sampleArray(availableVoices, availableVoices.length);
-    }
-    selectVoiceForCycle(cycleNumber);
-    buildFullArcTrajectory(true);
-
-    let overlay = document.getElementById('start-overlay');
-    if (overlay) overlay.classList.remove('hidden');
+    if (pauseBtn) pauseBtn.textContent = 'Resume';
+  } else {
+    isPaused = false;
+    genStartMs = millis() - pauseOffsetMs;
+    if (pauseBtn) pauseBtn.textContent = 'Pause';
+    triggerStepAudio(trajectory[activeIdx], true);
   }
+}
+
+function handleBackClick() {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+  isPlaying = false;
+  isPaused = false;
+  isAudioSpeaking = false;
+  cycleNumber = 1;
+  carryOverPhonemes = null;
+  stackedPeaks = [];
+  activeIdx = 0;
+  lastStageKey = null;
+
+  if (availableVoices.length > 1) {
+    availableVoices = sampleArray(availableVoices, availableVoices.length);
+  }
+
+  const controls = document.getElementById('poem-controls');
+  if (controls) controls.classList.remove('visible');
+  const overlay = document.getElementById('start-overlay');
+  if (overlay) overlay.classList.remove('hidden');
 }
 
 // =========================================================
@@ -199,18 +312,34 @@ function mousePressed() {
 function buildFullArcTrajectory(includeAtomicOpening = true) {
   let forwardSteps = [];
 
-  // Roll a weighted Hopkins POS structure for this cycle
+  // Roll a weighted POS structure for this cycle
   let activePosTemplate = pickWeightedPosTemplate();
-  let numPhonemes = activePosTemplate.length * 4;
+  let phonemeSeq = [];
+
+  if (carryOverPhonemes && carryOverPhonemes.length > 0) {
+    // Carry over the exact phoneme order from the end of the previous cycle
+    phonemeSeq = [...carryOverPhonemes];
+  } else {
+    let initialCount = activePosTemplate.length * 4;
+    for (let i = 0; i < initialCount; i++) {
+      phonemeSeq.push(ALL_PHONEMES[Math.floor(Math.random() * ALL_PHONEMES.length)]);
+    }
+  }
+
+  // Keep length within a healthy range for the new syntax template
+  let minPh = activePosTemplate.length * 2;
+  let maxPh = activePosTemplate.length * 6;
+  while (phonemeSeq.length < minPh) {
+    phonemeSeq.push(ALL_PHONEMES[Math.floor(Math.random() * ALL_PHONEMES.length)]);
+  }
+  if (phonemeSeq.length > maxPh) {
+    phonemeSeq = phonemeSeq.slice(0, maxPh);
+  }
+
+  let numPhonemes = phonemeSeq.length;
   let replacementsPerStep = Math.max(2, Math.round(numPhonemes / 13));
 
   console.log(`Cycle ${cycleNumber} syntax (${activePosTemplate.length} words): ${activePosTemplate.join(" ")}`);
-
-  // Generate Uniform Random Phonemes (0% Hopkins)
-  let phonemeSeq = [];
-  for (let i = 0; i < numPhonemes; i++) {
-    phonemeSeq.push(ALL_PHONEMES[Math.floor(Math.random() * ALL_PHONEMES.length)]);
-  }
 
   // -------------------------------------------------------
   // STAGE 0: ATOMIC PARTICLES (Separated by spaces -> Collapse to Wall)
@@ -277,7 +406,7 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
   let shuffledBreaks = sampleArray(breakIndices, breakIndices.length);
 
   // -------------------------------------------------------
-  // STAGE 2: GRADUAL HOPKINS ALIGNMENT (0% -> 100%) + EMERGING SPACES
+  // STAGE 2: GRADUAL POET ALIGNMENT (0% -> 100%) + EMERGING SPACES
   // -------------------------------------------------------
   let currentStress = 'S';
   for (let s = 1; s <= ALIGNMENT_STEPS; s++) {
@@ -286,8 +415,8 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
     let indices = sampleArray(Array.from({ length: numPhonemes }, (_, i) => i), replacementsPerStep);
     for (let idx of indices) {
       let prevPh = idx > 0 ? phonemeSeq[idx - 1] : null;
-      let probs = (hopkinsData && hopkinsData.transition_matrix && hopkinsData.transition_matrix[currentStress])
-        ? hopkinsData.transition_matrix[currentStress]
+      let probs = (rhythmData && rhythmData.transition_matrix && rhythmData.transition_matrix[currentStress])
+        ? rhythmData.transition_matrix[currentStress]
         : { S: 0.5 };
       let targetStress = Math.random() < probs.S ? 'S' : 'U';
 
@@ -303,7 +432,7 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
     }
 
     forwardSteps.push({
-      stage: "Stage 2: Hopkins Alignment",
+      stage: "Stage 2: Phonetic Alignment",
       phase: "alignment",
       alpha: alpha,
       text: renderPhonemeStream(phonemeSeq, activeBreaks),
@@ -402,14 +531,14 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
     }
   }
 
-  // 5b. Lexical Melting (100% Hopkins)
+  // 5b. Lexical Melting (100% Alignment)
   let meltingWords = [...dissolveWords];
   for (let m = 0; m < 8; m++) {
     let validIndices = meltingWords.map((_, i) => i).filter(i => meltingWords[i].length > 0);
     let chosen = sampleArray(validIndices, Math.min(3, validIndices.length));
     for (let idx of chosen) {
-      let probs = (hopkinsData && hopkinsData.transition_matrix && hopkinsData.transition_matrix[currentStress])
-        ? hopkinsData.transition_matrix[currentStress]
+      let probs = (rhythmData && rhythmData.transition_matrix && rhythmData.transition_matrix[currentStress])
+        ? rhythmData.transition_matrix[currentStress]
         : { S: 0.5 };
       let targetStress = Math.random() < probs.S ? 'S' : 'U';
       let newPh = pickBlendedPhoneme(1.0, targetStress, null);
@@ -430,7 +559,7 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
     });
   }
 
-  // 5c. De-alignment (100% -> 0% Hopkins) & Wall Fusion
+  // 5c. De-alignment (100% -> 0%) & Wall Fusion
   let dissolveTokens = [];
   for (let i = 0; i < meltingWords.length; i++) {
     for (let ch of meltingWords[i]) dissolveTokens.push(ch);
@@ -447,8 +576,8 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
 
     let chosen = sampleArray(letterIndices, Math.min(replacementsPerStep, letterIndices.length));
     for (let idx of chosen) {
-      let probs = (hopkinsData && hopkinsData.transition_matrix && hopkinsData.transition_matrix[currentStress])
-        ? hopkinsData.transition_matrix[currentStress]
+      let probs = (rhythmData && rhythmData.transition_matrix && rhythmData.transition_matrix[currentStress])
+        ? rhythmData.transition_matrix[currentStress]
         : { S: 0.5 };
       let targetStress = Math.random() < probs.S ? 'S' : 'U';
       let newPh = pickBlendedPhoneme(alpha, targetStress, null);
@@ -529,6 +658,13 @@ function buildFullArcTrajectory(includeAtomicOpening = true) {
     });
   }
 
+  // Save final dissolved phonemes to carry seamlessly into the next cycle
+  let finalWall = dissolveTokens.filter(tok => tok !== " ");
+  carryOverPhonemes = finalWall.map(ch => {
+    let key = ch.toLowerCase();
+    return TEXT_TO_ARPABET[key] || ALL_PHONEMES[Math.floor(Math.random() * ALL_PHONEMES.length)];
+  });
+
   trajectory = [...forwardSteps, ...dissolutionSteps];
   console.log(`Cycle ${cycleNumber}: Generated ${trajectory.length} total steps.`);
 }
@@ -543,48 +679,80 @@ function renderPhonemeStream(phonemeSeq, breakSet) {
 }
 
 function pickBlendedPhoneme(alpha, targetStress, prevPh) {
-  if (Math.random() > alpha) {
+  if (Math.random() > alpha || !phonemeData) {
     return ALL_PHONEMES[Math.floor(Math.random() * ALL_PHONEMES.length)];
   }
-  let rawWeights = {};
-  if (phonemeData && phonemeData.transition_matrix && prevPh && phonemeData.transition_matrix[prevPh]) {
-    rawWeights = phonemeData.transition_matrix[prevPh];
-  } else if (phonemeData) {
-    rawWeights = phonemeData.probabilities || phonemeData.distribution || phonemeData.phonemes || phonemeData;
+
+  // Support both legacy { transition_matrix: ... } and flat build_corpus_jsons.py matrix
+  let matrix = phonemeData.transition_matrix || phonemeData;
+  let rawWeights = null;
+
+  if (prevPh) {
+    if (matrix[prevPh] && typeof matrix[prevPh] === 'object') {
+      rawWeights = matrix[prevPh];
+    } else {
+      // Match vowel keys with stress digits (e.g., AA -> AA1, AA0, AA2)
+      for (const suffix of ['1', '0', '2']) {
+        if (matrix[prevPh + suffix] && typeof matrix[prevPh + suffix] === 'object') {
+          rawWeights = matrix[prevPh + suffix];
+          break;
+        }
+      }
+    }
+  }
+
+  // Fallback: pick a random state row from the matrix if prevPh had no direct match
+  if (!rawWeights) {
+    let keys = Object.keys(matrix);
+    if (keys.length > 0) {
+      let randKey = keys[Math.floor(Math.random() * keys.length)];
+      rawWeights = typeof matrix[randKey] === 'object' ? matrix[randKey] : matrix;
+    } else {
+      rawWeights = {};
+    }
   }
 
   let allowed = targetStress === 'S' ? HARD_PHONEMES : SOFT_AND_VOWELS;
-  let pool = [];
-  let weights = [];
+  let merged = {};
 
   for (let [ph, w] of Object.entries(rawWeights)) {
     let cleanPh = ph.replace(/\d+/g, "").toUpperCase();
     if (ARPABET_TO_TEXT[cleanPh] && allowed.has(cleanPh) && typeof w === 'number' && w > 0) {
-      pool.push(cleanPh);
-      weights.push(w);
+      merged[cleanPh] = (merged[cleanPh] || 0) + w;
     }
   }
 
+  let pool = Object.keys(merged);
   if (pool.length === 0) {
     return ALL_PHONEMES[Math.floor(Math.random() * ALL_PHONEMES.length)];
   }
 
-  let totalW = weights.reduce((a, b) => a + b, 0);
+  let totalW = pool.reduce((sum, k) => sum + merged[k], 0);
   let r = Math.random() * totalW;
-  for (let i = 0; i < pool.length; i++) {
-    r -= weights[i];
-    if (r <= 0) return pool[i];
+  for (let k of pool) {
+    r -= merged[k];
+    if (r <= 0) return k;
   }
   return pool[0];
 }
 
 // =========================================================
-// NATIVE BROWSER SPEECH SYNTHESIS (TEMPO ARC + VOICE CAST)
+// NATIVE BROWSER SPEECH SYNTHESIS (TEMPO ARC + VOICE ROTATION)
 // =========================================================
 
-function triggerStepAudio(stepObj) {
+function triggerStepAudio(stepObj, isResume = false) {
   genStartMs = millis();
   isAudioSpeaking = true;
+
+  if (!isResume) {
+    let stageKey = stepObj.stage ? stepObj.stage.split(':')[0].trim() : '';
+    let isIncantation = (stepObj.phase === 'incantation' || stepObj.phase === 'peak_incantation');
+
+    if (stageKey !== lastStageKey || isIncantation) {
+      advanceVoice();
+      lastStageKey = stageKey;
+    }
+  }
 
   let targetRate = 1.0;
   let targetPitch = 0.85;
@@ -639,6 +807,7 @@ function triggerStepAudio(stepObj) {
     utter.pitch = targetPitch;
 
     utter.onend = () => {
+      if (isPaused || !isPlaying) return;
       isAudioSpeaking = false;
       genDurationMs = (millis() - genStartMs) + PAUSE_BETWEEN_GENS_MS;
     };
@@ -702,14 +871,14 @@ function measureStackHeight(peaksArray, maxWidth) {
 function draw() {
   background(17, 17, 16);
 
-  if (!isPlaying) {
+  if (!isPlaying || trajectory.length === 0) {
     return;
   }
 
-  let elapsed = millis() - genStartMs;
+  let elapsed = isPaused ? pauseOffsetMs : (millis() - genStartMs);
   let progress = constrain(elapsed / Math.max(1, genDurationMs), 0, 1);
 
-  if (progress >= 1.0 && !isAudioSpeaking) {
+  if (!isPaused && progress >= 1.0 && !isAudioSpeaking) {
     if (activeIdx < trajectory.length - 1) {
       activeIdx++;
       if (trajectory[activeIdx].isPeak) {
@@ -719,7 +888,6 @@ function draw() {
       progress = 0;
     } else {
       cycleNumber++;
-      selectVoiceForCycle(cycleNumber);
       buildFullArcTrajectory(SHATTER_ON_NEW_CYCLE);
       activeIdx = 0;
       triggerStepAudio(trajectory[activeIdx]);
@@ -1024,7 +1192,8 @@ function drawHUD(stepObj, idx, total) {
   textAlign(CENTER, BASELINE);
   fill(130, 128, 120);
   let alignPct = Math.round((stepObj.alpha || 0) * 100);
-  text(`Cycle ${cycleNumber}   |   ${stepObj.stage}   |   Hopkins Alignment: ${alignPct}%   |   Step ${idx + 1}/${total}`, width / 2, 42);
+  let pausedTag = isPaused ? "   |   PAUSED" : "";
+  text(`Cycle ${cycleNumber}   |   ${stepObj.stage}   |   Alignment: ${alignPct}%   |   Step ${idx + 1}/${total}${pausedTag}`, width / 2, 42);
   pop();
 }
 
@@ -1034,7 +1203,8 @@ function drawFooter() {
   textStyle(NORMAL);
   textAlign(CENTER, BASELINE);
   fill(100, 98, 92);
-  text("Click anywhere to stop and restart", width / 2, height - 32);
+  let profileStr = `Phonemes: ${getPoetLabel(activeProfile.phonemes)}   |   Rhythm: ${getPoetLabel(activeProfile.rhythm)}   |   Syntax: ${getPoetLabel(activeProfile.syntax)}`;
+  text(profileStr, width / 2, height - 32);
   pop();
 }
 
