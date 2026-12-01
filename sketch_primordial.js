@@ -1222,13 +1222,17 @@ function jsFindClosestWord(decayedWord, targetPos, bannedSet, nextPos) {
     lookupPos = 'POSS_PRON';
   }
 
+  if (lookupPos === 'PROPN') {
+  lookupPos = 'NOUN';
+}
+
   if (FUNCTION_POOLS[lookupPos]) {
     let pool = FUNCTION_POOLS[lookupPos];
     let sorted = [...pool].sort((a, b) => jsLevenshtein(clean, a) - jsLevenshtein(clean, b));
     return sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
   }
 
-  let bucket = (posVocabCache && posVocabCache[targetPos]) ? posVocabCache[targetPos] : ["stone", "ember", "tide", "gleam"];
+  let bucket = (posVocabCache && posVocabCache[lookupPos]) ? posVocabCache[lookupPos] : ["stone", "ember", "tide", "gleam"];
   let minLen = Math.max(3, clean.length - 2);
   let maxLen = Math.min(13, Math.max(4, clean.length + 2));
 
@@ -1243,6 +1247,13 @@ function jsFindClosestWord(decayedWord, targetPos, bannedSet, nextPos) {
   }
   if (candidates.length === 0) {
     candidates = bucket.filter(w => w.length >= minLen && w.length <= maxLen && !bannedSet.has(w));
+  }
+  // Never leave candidates empty (prevents raw phoneme strings like "ydlowooei" from surviving)
+  if (candidates.length === 0) {
+    candidates = bucket.filter(w => !bannedSet.has(w));
+  }
+  if (candidates.length === 0) {
+    candidates = bucket;
   }
   if (candidates.length > 500) candidates = sampleArray(candidates, 500);
 
